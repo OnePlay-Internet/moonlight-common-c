@@ -86,6 +86,29 @@ static void VideoPingThreadProc(void* context) {
     }
 }
 
+// OnePlay test hook (see Limelight-internal.h): whether to drop this received video packet
+// as simulated network loss. Only the receive thread calls it.
+static bool onePlayInjectDrop(void) {
+    static uint32_t rngState = 0x9E3779B9;
+
+    if (OnePlayBlackoutMs != 0 && OnePlayBlackoutPeriodMs != 0 &&
+        PltGetMillis() % OnePlayBlackoutPeriodMs < OnePlayBlackoutMs) {
+        return true;
+    }
+
+    if (OnePlayDropBp != 0) {
+        // xorshift32: cheap, and the same sequence every run
+        rngState ^= rngState << 13;
+        rngState ^= rngState >> 17;
+        rngState ^= rngState << 5;
+        if (rngState % 10000 < OnePlayDropBp) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // Receive thread proc
 static void VideoReceiveThreadProc(void* context) {
     int err;
@@ -161,6 +184,12 @@ static void VideoReceiveThreadProc(void* context) {
             }
             
             // Receive timed out; try again
+            continue;
+        }
+
+        // Simulated loss (test client only): as if this packet never arrived.
+        if ((OnePlayDropBp != 0 || OnePlayBlackoutMs != 0) && onePlayInjectDrop()) {
+            OnePlayInjectedDrops++;
             continue;
         }
 

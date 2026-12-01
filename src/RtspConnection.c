@@ -1194,6 +1194,10 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
             Limelog("Audio port: %u\n", AudioPortNumber);
         }
 #endif
+        if (OnePlayForceAudioPort != 0) {
+            AudioPortNumber = OnePlayForceAudioPort;
+            Limelog("Audio port: %u (test override)\n", AudioPortNumber);
+        }
 
         // Parse the Sunshine ping payload protocol extension if present
         memset(&AudioPingPayload, 0, sizeof(AudioPingPayload));
@@ -1280,6 +1284,10 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
             Limelog("Video port: %u\n", VideoPortNumber);
         }
 #endif
+        if (OnePlayForceVideoPort != 0) {
+            VideoPortNumber = OnePlayForceVideoPort;
+            Limelog("Video port: %u (test override)\n", VideoPortNumber);
+        }
 
         freeMessage(&response);
     }
@@ -1329,6 +1337,10 @@ int performRtspHandshake(PSERVER_INFORMATION serverInfo) {
             Limelog("Control port: %u\n", ControlPortNumber);
         }
 #endif
+        if (OnePlayForceControlPort != 0) {
+            ControlPortNumber = OnePlayForceControlPort;
+            Limelog("Control port: %u (test override)\n", ControlPortNumber);
+        }
 
         freeMessage(&response);
     }
