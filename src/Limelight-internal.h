@@ -53,6 +53,21 @@ extern uint16_t AudioPortNumber;
 extern uint16_t MicPortNumber;
 extern uint16_t VideoPortNumber;
 
+// OnePlay test hooks, set only by the test client (OnePlayStreamingService
+// tests/harness/opc_test_client). Every one is 0 in a normal client, which then behaves
+// exactly as without them.
+// Nonzero: use this port instead of the one the host gave in RTSP SETUP (a local relay).
+extern uint16_t OnePlayForceAudioPort;
+extern uint16_t OnePlayForceVideoPort;
+extern uint16_t OnePlayForceControlPort;
+// Simulated loss on received video: drop this many packets in 10000 at random, and/or
+// drop everything for OnePlayBlackoutMs out of every OnePlayBlackoutPeriodMs.
+extern uint32_t OnePlayDropBp;
+extern uint32_t OnePlayBlackoutMs;
+extern uint32_t OnePlayBlackoutPeriodMs;
+// Packets the two above dropped this connection.
+extern uint64_t OnePlayInjectedDrops;
+
 extern SS_PING AudioPingPayload;
 extern SS_PING VideoPingPayload;
 extern uint32_t ControlConnectData;
