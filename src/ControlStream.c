@@ -402,6 +402,29 @@ static void freeBasicLbqList(PLINKED_BLOCKING_QUEUE_ENTRY entry) {
     }
 }
 
+// Frees a queued async callback and the string an openUrl or terminateStream
+// entry owns. free() alone left those strings behind whenever an entry never
+// reached the callback thread (the queue was full, or the stream stopped first).
+static void freeQueuedAsyncCallback(PQUEUED_ASYNC_CALLBACK queuedCb) {
+    if (queuedCb->typeIndex == IDX_OPEN_URL) {
+        free(queuedCb->data.openUrl.url);
+    }
+    else if (queuedCb->typeIndex == IDX_TERMINATE_STREAM) {
+        free(queuedCb->data.terminateStream.reason);
+    }
+    free(queuedCb);
+}
+
+static void freeAsyncCallbackList(PLINKED_BLOCKING_QUEUE_ENTRY entry) {
+    PLINKED_BLOCKING_QUEUE_ENTRY nextEntry;
+
+    while (entry != NULL) {
+        nextEntry = entry->flink;
+        freeQueuedAsyncCallback((PQUEUED_ASYNC_CALLBACK)entry->data);
+        entry = nextEntry;
+    }
+}
+
 // Cleans up control stream
 void destroyControlStream(void) {
     LC_ASSERT(stopping);
@@ -410,7 +433,7 @@ void destroyControlStream(void) {
     PltCloseEvent(&idrFrameRequiredEvent);
     freeBasicLbqList(LbqDestroyLinkedBlockingQueue(&invalidReferenceFrameTuples));
     freeBasicLbqList(LbqDestroyLinkedBlockingQueue(&frameFecStatusQueue));
-    freeBasicLbqList(LbqDestroyLinkedBlockingQueue(&asyncCallbackQueue));
+    freeAsyncCallbackList(LbqDestroyLinkedBlockingQueue(&asyncCallbackQueue));
 
     PltDeleteMutex(&enetMutex);
 }
@@ -1197,7 +1220,7 @@ static void queueAsyncCallback(PNVCTL_ENET_PACKET_HEADER_V1 ctlHdr, int packetLe
     err = LbqOfferQueueItem(&asyncCallbackQueue, queuedCb, &queuedCb->entry);
     if (err != LBQ_SUCCESS) {
         Limelog("Failed to queue async callback: %d\n", err);
-        free(queuedCb);
+        freeQueuedAsyncCallback(queuedCb);
     }
 }
 
